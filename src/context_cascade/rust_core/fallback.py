@@ -106,7 +106,7 @@ def analyze_text_py(raw: str) -> TextMetrics:
     norm_tokens: list[str] = []
     cur: list[str] = []
     for ch in raw:
-        if ch.isalnum():
+        if ch.isascii() and ch.isalnum():
             cur.append(ch.lower())
         elif cur:
             norm_tokens.append("".join(cur))

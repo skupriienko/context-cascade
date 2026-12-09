@@ -102,10 +102,8 @@ pub fn analyze_text(raw: &str) -> TextMetrics {
     let mut norm_tokens: Vec<String> = Vec::new();
     let mut cur = String::new();
     for ch in raw.chars() {
-        if ch.is_alphanumeric() {
-            for lc in ch.to_lowercase() {
-                cur.push(lc);
-            }
+        if ch.is_ascii_alphanumeric() {
+            cur.push(ch.to_ascii_lowercase());
         } else if !cur.is_empty() {
             norm_tokens.push(std::mem::take(&mut cur));
         }

@@ -47,7 +47,7 @@ A line with index `idx < head_cutoff` increments `volatile_head_hits` if its low
 - `fnv64_hex`: 64-bit FNV-1a (`0xcbf29ce484222325`, `0x100000001b3`) over raw UTF-8 bytes.
 - `heading_count`: Non-fenced lines starting with `# `, `## `, or `### `.
 - `link_count`: Total occurrences of `](`.
-- `norm_shingle_hash`: FNV-1a hex digest of whitespace-joined lowercase alphanumeric tokens.
+- `norm_shingle_hash`: FNV-1a hex digest of whitespace-joined lowercase ASCII alphanumeric tokens.
 
 ## 4. Directive Polarity Conflict Grammar
 
