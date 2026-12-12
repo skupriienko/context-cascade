@@ -18,7 +18,7 @@ from .optimizer import build_cascade_mermaid, optimize_instruction_text
 from .parser import classify_layer, extract_directives, parse_instruction_text
 from .rust_core import TextMetrics, analyze_text, analyze_text_py
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 __all__ = [
     "DEFAULT_LAYER_BUDGETS",

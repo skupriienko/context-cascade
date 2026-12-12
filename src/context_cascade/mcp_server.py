@@ -103,7 +103,7 @@ def handle_jsonrpc_request(req: dict[str, Any]) -> dict[str, Any]:
             "id": req_id,
             "result": {
                 "protocolVersion": "2024-11-05",
-                "serverInfo": {"name": "context-cascade", "version": "1.0.0"},
+                "serverInfo": {"name": "context-cascade", "version": "1.0.1"},
                 "capabilities": {"tools": {}},
             },
         }

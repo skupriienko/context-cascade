@@ -1,6 +1,6 @@
 [package]
 name = "context_cascade_core"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 license = "Apache-2.0"
 description = "Pure Safe Rust token and KV-cache volatility worker for context-cascade."
