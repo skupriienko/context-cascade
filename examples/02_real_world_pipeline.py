@@ -1,4 +1,5 @@
 """Detect directive conflicts and KV-cache volatile heads across instruction files."""
+
 from context_cascade import lint_bundle
 
 

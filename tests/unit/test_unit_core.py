@@ -23,7 +23,9 @@ def test_layer_classification() -> None:
 def test_optimize_bloated_agents_md_and_lint_passes(tmp_path: Path) -> None:
     sections = []
     for i in range(15):
-        sections.append(f"## Heavy Section {i}\nYou must always follow invariant {i}.\n" + ("token " * 180))
+        sections.append(
+            f"## Heavy Section {i}\nYou must always follow invariant {i}.\n" + ("token " * 180)
+        )
     raw = "generated_at: 2026-12-09\n# Root Router\n\n" + "\n\n".join(sections)
     assert analyze_text_py(raw).estimated_tokens > 3000
 

@@ -1,4 +1,5 @@
 """Quickstart: split a bloated AGENTS.md into a budgeted L0 router + L3 JIT files."""
+
 import tempfile
 from pathlib import Path
 
@@ -6,7 +7,11 @@ from context_cascade import lint_directory, optimize_instruction_text
 
 
 def main() -> None:
-    heavy = ("## Rule Block {i}\nYou must always verify tests before shipping.\n" + ("word " * 180) + "\n")
+    heavy = (
+        "## Rule Block {i}\nYou must always verify tests before shipping.\n"
+        + ("word " * 180)
+        + "\n"
+    )
     raw = "# AGENTS\n\n" + "".join(heavy.format(i=i) for i in range(12))
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp)

@@ -49,7 +49,10 @@ def test_mcp_initialize_list_and_call() -> None:
             "jsonrpc": "2.0",
             "id": 3,
             "method": "tools/call",
-            "params": {"name": "cascade_kv_audit", "arguments": {"text": "generated_at: 2026-12-09\n# A"}},
+            "params": {
+                "name": "cascade_kv_audit",
+                "arguments": {"text": "generated_at: 2026-12-09\n# A"},
+            },
         }
     )
     payload = json.loads(res["result"]["content"][0]["text"])

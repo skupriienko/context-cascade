@@ -14,12 +14,30 @@ from .rust_core import analyze_text
 MAX_MCP_CHARS = 8000
 
 MCP_TOOLS: tuple[dict[str, Any], ...] = (
-    {"name": "cascade_lint", "description": "Lint an instruction directory or file bundle for budgets, conflicts, duplicates, and broken links."},
-    {"name": "cascade_optimize", "description": "Refactor a bloated instruction file into a budgeted L0 router + L3 JIT files."},
-    {"name": "cascade_conflicts", "description": "Extract normative directive conflicts across instruction files."},
-    {"name": "cascade_graph", "description": "Generate Mermaid link graph across L0-L4 instruction files."},
-    {"name": "cascade_kv_audit", "description": "Audit L0 instruction text for KV-cache prefix volatility markers."},
-    {"name": "cascade_budget", "description": "Compute exact Rust/Python token and structural metrics for text."},
+    {
+        "name": "cascade_lint",
+        "description": "Lint an instruction directory or file bundle for budgets, conflicts, duplicates, and broken links.",
+    },
+    {
+        "name": "cascade_optimize",
+        "description": "Refactor a bloated instruction file into a budgeted L0 router + L3 JIT files.",
+    },
+    {
+        "name": "cascade_conflicts",
+        "description": "Extract normative directive conflicts across instruction files.",
+    },
+    {
+        "name": "cascade_graph",
+        "description": "Generate Mermaid link graph across L0-L4 instruction files.",
+    },
+    {
+        "name": "cascade_kv_audit",
+        "description": "Audit L0 instruction text for KV-cache prefix volatility markers.",
+    },
+    {
+        "name": "cascade_budget",
+        "description": "Compute exact Rust/Python token and structural metrics for text.",
+    },
 )
 
 

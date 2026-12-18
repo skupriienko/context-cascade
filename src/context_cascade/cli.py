@@ -14,7 +14,9 @@ from .optimizer import build_cascade_mermaid, optimize_instruction_text
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="context-cascade", description="5-layer CCM instruction linter and optimizer.")
+    parser = argparse.ArgumentParser(
+        prog="context-cascade", description="5-layer CCM instruction linter and optimizer."
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     lint_p = sub.add_parser("lint", help="Lint an instruction directory.")
@@ -22,10 +24,14 @@ def build_parser() -> argparse.ArgumentParser:
     lint_p.add_argument("--budget", type=int, default=2000, help="L0 token budget.")
     lint_p.add_argument("--ci", action="store_true", help="Exit 1 if any error issue is found.")
 
-    opt_p = sub.add_parser("optimize", help="Split a bloated instruction file into L0 + L3 JIT files.")
+    opt_p = sub.add_parser(
+        "optimize", help="Split a bloated instruction file into L0 + L3 JIT files."
+    )
     opt_p.add_argument("target", help="Path to AGENTS.md / CLAUDE.md.")
     opt_p.add_argument("--budget", type=int, default=2000, help="Target L0 token budget.")
-    opt_p.add_argument("--out-dir", default="", help="Optional output directory to write split files.")
+    opt_p.add_argument(
+        "--out-dir", default="", help="Optional output directory to write split files."
+    )
 
     graph_p = sub.add_parser("graph", help="Emit L0-L4 link graph.")
     graph_p.add_argument("target", help="Instruction directory.")
@@ -52,7 +58,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         src = Path(args.target)
         raw = src.read_text(encoding="utf-8")
         out_dir = Path(args.out_dir) if args.out_dir else None
-        plan = optimize_instruction_text(raw, budget=int(args.budget), out_dir=out_dir, l0_filename=src.name)
+        plan = optimize_instruction_text(
+            raw, budget=int(args.budget), out_dir=out_dir, l0_filename=src.name
+        )
         sys.stdout.write(json.dumps(plan.to_dict(), indent=2) + "\n")
         return 0
 
@@ -66,7 +74,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.format == "mermaid":
         sys.stdout.write(build_cascade_mermaid([f.path for f in rep.files], edges))
     else:
-        sys.stdout.write(json.dumps({"files": [f.path for f in rep.files], "edges": edges}, indent=2) + "\n")
+        sys.stdout.write(
+            json.dumps({"files": [f.path for f in rep.files], "edges": edges}, indent=2) + "\n"
+        )
     return 0
 
 
