@@ -2,7 +2,9 @@
 
 **`context-cascade`** is a deterministic, zero-runtime-dependency Python 3.10+ package with reader-first documentation, strict verification contracts, and Pure Safe Rust (`#![forbid(unsafe_code)]`) acceleration where applicable.
 
-## The Problem — Flat 50 KB `AGENTS.md` and `CLAUDE.md` files degrade agent reasoning through attention dilution, KV-cache invalidation, and conflicting directives. `context-cascade` lints 5-layer Cascade Context Mapping (`L0–L4`) budgets, flags directive conflicts, and refactors bloated files into JIT cascades with a Pure Safe Rust core.
+## The Problem
+
+Flat 50 KB `AGENTS.md` and `CLAUDE.md` files degrade agent reasoning through attention dilution, KV-cache invalidation, and conflicting directives. `context-cascade` lints 5-layer Cascade Context Mapping (`L0–L4`) budgets, flags directive conflicts, and refactors bloated files into JIT cascades with a Pure Safe Rust core.
 
 See [spec.md](spec.md) (mirrored at [docs/spec.md](docs/spec.md)) for the 5-layer CCM budget model, Rust-Python token parity formula, directive conflict grammar, Jaccard deduplication threshold, and 6-tool MCP contract.
 
@@ -65,12 +67,13 @@ Do **not** use `context-cascade` to pack cross-session chat transcripts (use `ha
 
 ## Competitive Comparison Matrix
 
-| Capability | `context-cascade` | Heavy Framework | Manual Scripts |
-| :--- | :--- | :--- | :--- |
-| Runtime dependencies | `0` (pure stdlib) | Heavy transitive tree | Ad-hoc |
-| Determinism & repeatability | Deterministic / reproducible | Nondeterministic / config-heavy | Fragile |
-| Safety & validation | Strict contracts + fallback | Partial | None |
-| Native acceleration | Optional `#![forbid(unsafe_code)]` Rust | Rarely | None |
-| Documentation standard | Reader-first (`ARCHITECTURE` + `COMPETITIVE_RESEARCH`) | Varies | Minimal |
+| Capability | `context-cascade` | LLMLingua / LongLLMLingua | Repomix | Gitingest | Mem0 / Letta |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| L0–L4 instruction budget linting (`CC001`) | Built-in | Token pruning only | Token count only | Digest only | Runtime memory |
+| KV-cache prefix volatility check (`CC005`) | Built-in | No | No | No | No |
+| Directive conflict & Jaccard SSOT (`CC002–CC004`) | Built-in | No | No | No | Fact dedup (Mem0) |
+| Runtime dependencies | `0` (pure stdlib) | PyTorch + HF models | Node.js / npm | Python web/CLI | Vector DB + LLM API |
+| Native Rust worker | Optional (`#![forbid(unsafe_code)]`) | No | No | No | No |
+| Stdio MCP server | Built-in (6 tools) | None | Optional MCP | None | REST / SDK |
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the dual-plane pipeline and [docs/COMPETITIVE_RESEARCH.md](docs/COMPETITIVE_RESEARCH.md) for the comparison matrix against markdownlint and manual review.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the dual-plane pipeline and [docs/COMPETITIVE_RESEARCH.md](docs/COMPETITIVE_RESEARCH.md) for the full comparison against LLMLingua, LongLLMLingua, Repomix, Gitingest, Mem0, and Letta.

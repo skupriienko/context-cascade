@@ -1,87 +1,110 @@
-# Architecture — `context-cascade`
+# context-cascade — Architecture
 
-`context-cascade` lints 5-layer Cascade Context Mapping (`L0–L4`) instruction repositories (`AGENTS.md`, `SKILL.md`, `standards/`), flags directive conflicts and KV-cache thrashing, and refactors monolithic instruction files into JIT cascades.
+## 1. Architectural Overview
 
-## Dual-Plane Pipeline
+`context-cascade` (`v1.0.1`) is a zero-runtime-dependency linter, KV-cache stability auditor, directive-conflict detector, and progressive-disclosure optimizer for static AI agent instruction repositories (`AGENTS.md`, `CLAUDE.md`, `SKILL.md`, `standards/`). It pairs a deterministic Python 3.10+ control plane (`src/context_cascade/`) with an optional Pure Safe Rust worker (`context-cascade-worker`, `#![forbid(unsafe_code)]`) that computes bit-identical integer token counts and FNV-1a digests via `src/context_cascade/rust_core/fallback.py` parity.
 
-```text
-Instruction Bundle (`AGENTS.md`, `SKILL.md`, `standards/`)
-  -> Pure Safe Rust Worker (`context-cascade-worker`) / Python Fallback (bit-identical tokens + FNV-1a)
-  -> 5-Layer Budget Gate (`L0<=2000`, `L1<=3000`, `L2<=6000`, `L3<=4000`, `L4<=12000`, CC001)
-  -> Directive Conflict AST (CC002 polarity, CC003 numeric mismatch)
-  -> 4-Shingle Jaccard Dedup (>=0.65, CC004) + KV Volatile Head Audit (CC005)
-  -> Broken Links (CC006) & Orphans (CC007) + Mermaid Graph + Optimizer
-```
+Rather than running lossy LLM summarization or stochastic token dropping, `context-cascade` enforces a 5-layer Cascade Context Mapping (`L0–L4`) budget hierarchy so root routing instructions stay crisp, prefix-cacheable, and contradiction-free.
 
-## Components
-
-- `rust/` — Pure Safe Rust worker (`context-cascade-worker`).
-- `src/context_cascade/` — Linter, optimizer, graph generator, CLI (`context-cascade`), and 6-tool Stdio MCP server (`context-cascade-mcp`).
-- Existing spec: [spec.md](spec.md) and [docs/spec.md](docs/spec.md).
-
-# Architecture: context-cascade
-
-This document defines the dual-plane architecture, data flow, parity contract, operational invariants, and AIAG-VDA Failure Mode and Effects Analysis (FMEA) for `context-cascade`.
-
-## 1. System Overview
-
-`context-cascade` separates deterministic control-plane orchestration (zero-runtime-dependency Python `>=3.10`) from optional hot-path data-plane execution (Pure Safe Rust `#![forbid(unsafe_code)]` with exact pure-Python fallback).
-
-## 2. End-to-End Pipeline
+## 2. Dual-Plane Pipeline Diagram
 
 ```text
-  Caller (CLI / Python API / Stdio MCP)
-                 |
-                 v
-  [Stage 1] Input Validation & Canonical Normalization
-                 |     - Strict type/schema validation
-                 |     - Control-byte & path-traversal guards
-                 v
-  [Stage 2] Deterministic Core Engine
-                 |---> Optional Pure Safe Rust Worker (#![forbid(unsafe_code)])
-                 |---> Pure-Python Reference Fallback (1:1 parity)
-                 v
-  [Stage 3] Structured Output & Verification Receipt
-                 |     - Deterministic JSON ordering
-                 |     - Reproducible exit codes (0 pass / non-zero fail)
-                 v
-  Downstream CI/CD Gate, Agent Harness, or Operator
++-----------------------------------------------------------------------------+
+|                         CONTROL PLANE (Python 3.10+)                        |
+|                                                                             |
+|  Instruction Bundle (AGENTS.md / SKILL.md / ccm/standards/*.md)             |
+|                                     |                                       |
+|                                     v                                       |
+|  [parser.py]    Markdown Section & Directive AST Extractor                  |
+|                 (headings, links, POSITIVE/NEGATIVE polarity, numerics)     |
+|                                     |                                       |
+|                                     v                                       |
+|  [rust_core/]   context-cascade-worker (#![forbid(unsafe_code)])            |
+|                 Bit-identical integer token counts + FNV-1a digests         |
+|                 (exact parity fallback in rust_core/fallback.py)            |
+|                                     |                                       |
+|         +---------------------------+---------------------------+           |
+|         v                                                       v           |
+|  [linter.py]  Rules CC001–CC007                         [optimizer.py]      |
+|  - CC001: L0 (2000) .. L4 (12000) token budgets         Splits heavy        |
+|  - CC002: Opposing must/never polarities                sections into       |
+|  - CC003: Numeric limit mismatches                      ccm/standards/*.md  |
+|  - CC004: 4-shingle Jaccard >= 0.65 SSOT dupes          & moves volatile    |
+|  - CC005: volatile_head_hits (top 25% KV prefix)        metadata to comment |
+|  - CC006: Broken internal pointers                                          |
+|  - CC007: Orphan unreferenced files                                         |
+|         |                                                       |           |
+|         +---------------------------+---------------------------+           |
+|                                     v                                       |
+|  [models.py]   Typed LintReport & OptimizationPlan Dataclasses              |
+|  [cli.py] / [mcp_server.py]  CI exit codes, Mermaid graph & 6-tool MCP      |
++-----------------------------------------------------------------------------+
 ```
 
-## 3. Dual-Plane Parity Contract
+## 3. Source Module Map (`src/context_cascade/`)
 
-1. **Zero mandatory runtime dependencies:** `pyproject.toml` keeps `dependencies = []` on the Python control plane.
-2. **Bit-for-bit fallback parity:** Whenever a Rust worker binary is absent or disabled, the pure-Python fallback returns semantically identical results for shared golden fixtures.
-3. **Fail-closed safety:** Invalid inputs, malformed payloads, or out-of-range parameters raise explicit typed errors or return non-zero exit codes rather than silently degrading.
-
-## 4. Verification Pyramid
-
-| Tier | Scope | Guarantee |
+| Module | Primary Responsibility | Key Contracts / Guarantees |
 | :--- | :--- | :--- |
-| Unit | Core functions, parsers, validators | Deterministic edge-case correctness |
-| Integration | CLI, API, MCP, and fallback paths | End-to-end contract parity |
-| Property | Randomized valid/invalid inputs | Idempotence & invariant preservation |
-| Security / Fuzz | Malformed / hostile inputs | Zero unhandled crashes or injections |
-| Documentation | `README.md` + `docs/*.md` | Reader-first accuracy & zero drift |
+| `models.py` | Typed dataclasses for bundles, findings, and plans | Immutable/serializable JSON output schema |
+| `parser.py` | Markdown heading, link, and directive extractor | Captures `POSITIVE`/`NEGATIVE` polarities & numeric limits |
+| `linter.py` | Implements `lint_bundle()` rules `CC001–CC007` | Deterministic exit codes and `total_tokens` accounting |
+| `optimizer.py` | Implements `optimize_instruction_text()` | Splits bloated `L0` into `ccm/standards/*.md` JIT pointers |
+| `rust_core/fallback.py` | Pure-Python parity token counter & FNV-1a hasher | Bit-identical to `context-cascade-worker` |
+| `cli.py` | CLI entrypoint (`context-cascade`) | `lint`, `optimize`, `graph` (`--format mermaid`) |
+| `mcp_server.py` | Stdio JSON-RPC 2.0 MCP server (`context-cascade-mcp`) | Exposes 6 tools including `cascade_kv_audit` |
 
-## 5. AIAG-VDA Failure Mode & Effects Analysis (FMEA)
+## 4. 5-Layer Cascade Context Mapping (`L0–L4`)
 
-| Failure Mode | Potential Effect | Root Cause | Severity | Mitigation | Verification |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| Malformed input payload | Incorrect verdict or crash | Missing boundary check | High | Strict schema & type validation | Unit + fuzz tests |
-| Rust/Python plane drift | Divergent outputs | Unsynced edit in one plane | High | Shared golden-fixture parity tests | CI parity gate |
-| Worker binary missing | Slightly higher latency | Release crate not built | Low | Automatic pure-Python fallback | Fallback test |
-| Unbounded input size | Memory/CPU exhaustion | No ceiling on input | High | Explicit size limits & timeouts | Stress/edge test |
-| Non-deterministic ordering | Flaky CI receipts | Unsorted dicts/sets | Medium | Canonical sorted-key serialization | Property test |
-| Doc/API drift | Operator misuse | Undocumented flag change | Medium | Automated doc quality audit | `audit_doc_quality.py` |
+| Layer | Role | Default Budget | KV-Cache Policy |
+| :--- | :--- | :---: | :--- |
+| `L0` | Root Router (`AGENTS.md` / `CLAUDE.md`) | `<= 2,000` tok | Strictly stable prefix (`CC005` guards top 25%) |
+| `L1` | Domain Policies | `<= 3,000` tok | Loaded on domain match |
+| `L2` | Skill Definitions (`SKILL.md`) | `<= 6,000` tok | Loaded on skill invocation |
+| `L3` | Detailed Standards (`ccm/standards/*.md`) | `<= 4,000` tok | Referenced via JIT pointer from `L0` |
+| `L4` | Reference Appendices | `<= 12,000` tok | Loaded only on explicit deep lookup |
 
-## 6. Operational Constraints
+## 5. Core Design Invariants
 
-- Local-first, offline-safe execution with no mandatory external SaaS calls.
-- Explicit exit codes and JSON output modes for CI/CD integration.
-- No `unsafe` Rust blocks and no hidden global mutable state.
+1. **Zero Runtime Dependencies**: `pyproject.toml` declares `dependencies = []` (pure Python 3.10+ stdlib).
+2. **Bit-Identical Token Parity**: `context-cascade-worker` and `rust_core/fallback.py` produce identical integer token counts and FNV-1a digests across CI and developer machines.
+3. **Prefix Cache Stability**: Volatile metadata (`session_id`, `uuid`, timestamps) is flagged by `CC005` inside the top 25% of `L0` and relocated into trailing HTML comments by `optimizer.py`.
+4. **Mutation-Tested Core**: `pyproject.toml` configures `mutmut` targeting `linter.py`, `optimizer.py`, and `rust_core/fallback.py`.
 
-## 7. Related Documentation
+## 6. AIAG-VDA FMEA (Failure Mode and Effects Analysis)
 
-- [README](../README.md)
-- [Competitive Research](COMPETITIVE_RESEARCH.md)
+| ID | Failure Mode | Potential Effect | S | O | D | RPN | Mitigation & Control |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| F1 | Volatile token in top 25% of `L0` | Invalidates LLM KV-cache every turn | 7 | 4 | 1 | 28 | `CC005` `volatile_head_hits` check + `optimizer.py` relocation |
+| F2 | Conflicting `must` vs `never` directives | Agent oscillates or violates policy | 8 | 3 | 2 | 48 | `CC002` polarity detector + `CC003` numeric limit mismatch |
+| F3 | Duplicate rule block drifts across files | Stale guidance injected into prompts | 6 | 3 | 2 | 36 | `CC004` 4-shingle Jaccard (`>= 0.65`) SSOT detector |
+| F4 | `optimizer.py` leaves broken JIT pointer | Agent cannot load split standard | 7 | 2 | 1 | 14 | `CC006` broken-link validation + `CC007` orphan detection |
+| F5 | Rust worker missing in minimal CI runner | Native binary invocation fails | 3 | 4 | 1 | 12 | Automatic fallback to bit-identical `rust_core/fallback.py` |
+| F6 | Oversized MCP stdio request | Memory spike on agent transport | 5 | 2 | 2 | 20 | Bounded JSON-RPC stdio framing in `mcp_server.py` |
+
+## 7. Verification & Quality Gates
+
+- **Test Suite**: `pytest -W error` (with Hypothesis property-based tests and `pytest-cov`)
+- **Static Checks**: `ruff check`, `mypy`, `bandit`
+- **Mutation Testing**: `mutmut` on `linter.py`, `optimizer.py`, and `rust_core/fallback.py`
+- **Related Specifications**: `spec.md`, `docs/spec.md`, `docs/COMPETITIVE_RESEARCH.md`
+
+## 8. CLI & MCP Operational Workflows
+
+- **CI Budget Gate**: Run `context-cascade lint ./my_instructions --budget 2000 --ci` to fail builds when `L0–L4` budgets (`CC001`), conflicting polarities (`CC002`), numeric mismatches (`CC003`), or volatile prefix tokens (`CC005`) appear.
+- **Automated Refactoring**: Run `context-cascade optimize AGENTS.md --budget 2000 --out-dir ./cascade_out` to split oversized sections into `ccm/standards/*.md` with verified JIT pointers (`CC006` / `CC007`).
+- **Topology Visualization**: Run `context-cascade graph ./cascade_out --format mermaid` to render the `L0–L4` cascade graph for documentation reviews.
+- **Stdio MCP Server**: Expose the 6-tool JSON-RPC 2.0 server via `context-cascade-mcp` so coding agents can invoke `cascade_kv_audit` before saving instruction edits.
+
+## 9. Rule Code Reference (`CC001–CC007`)
+
+| Code | Rule Name | Default Threshold / Trigger | Recommended Action |
+| :--- | :--- | :--- | :--- |
+| `CC001` | Token Budget Exceeded | `L0 > 2000` .. `L4 > 12000` tok | Split heavy sections via `optimize` |
+| `CC002` | Opposing Polarity | `POSITIVE` vs `NEGATIVE` on same rule | Reconcile `must` vs `never` |
+| `CC003` | Numeric Limit Mismatch | Divergent thresholds across files | Standardize single source of truth |
+| `CC004` | SSOT Duplication | 4-shingle Jaccard `>= 0.65` | Deduplicate into shared standard |
+| `CC005` | Volatile Prefix Hit | Timestamp / `session_id` / `uuid` in top 25% | Move metadata to trailing comment |
+| `CC006` | Broken Internal Link | Missing target Markdown file | Repair or remove JIT pointer |
+| `CC007` | Orphan File | Unreferenced file in cascade tree | Link from `L0`/`L1` or archive |
+
+*Verified for `context-cascade` `v1.0.1` (`Apache-2.0`).*
