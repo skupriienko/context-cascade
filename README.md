@@ -1,6 +1,8 @@
 # context-cascade
 
-Flat 50 KB `AGENTS.md` and `CLAUDE.md` files degrade agent reasoning through attention dilution, KV-cache invalidation, and conflicting directives. `context-cascade` lints 5-layer Cascade Context Mapping (`L0–L4`) budgets, flags directive conflicts, and refactors bloated files into JIT cascades with a Pure Safe Rust core.
+**`context-cascade`** is a deterministic, zero-runtime-dependency Python 3.10+ package with reader-first documentation, strict verification contracts, and Pure Safe Rust (`#![forbid(unsafe_code)]`) acceleration where applicable.
+
+## The Problem — Flat 50 KB `AGENTS.md` and `CLAUDE.md` files degrade agent reasoning through attention dilution, KV-cache invalidation, and conflicting directives. `context-cascade` lints 5-layer Cascade Context Mapping (`L0–L4`) budgets, flags directive conflicts, and refactors bloated files into JIT cascades with a Pure Safe Rust core.
 
 See [spec.md](spec.md) (mirrored at [docs/spec.md](docs/spec.md)) for the 5-layer CCM budget model, Rust-Python token parity formula, directive conflict grammar, Jaccard deduplication threshold, and 6-tool MCP contract.
 
@@ -30,6 +32,8 @@ L0 (Root Router <= 2000 tok) -> L1 (Domain <= 3000) -> L2 (Skill <= 6000) -> L3 
 
 ## Runnable Examples (CLI, Python SDK, MCP JSON-RPC)
 
+See [Architecture](docs/ARCHITECTURE.md) and [Competitive Research](docs/COMPETITIVE_RESEARCH.md).
+
 ### CLI
 
 ```bash
@@ -58,3 +62,15 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"c
 ## When NOT to Use
 
 Do **not** use `context-cascade` to pack cross-session chat transcripts (use `handoff-pack`) or compress runtime prose articles via prosodic pauses (use `pause-effect`). `context-cascade` governs static instruction repositories (`AGENTS.md`, `SKILL.md`, `standards/`).
+
+## Competitive Comparison Matrix
+
+| Capability | `context-cascade` | Heavy Framework | Manual Scripts |
+| :--- | :--- | :--- | :--- |
+| Runtime dependencies | `0` (pure stdlib) | Heavy transitive tree | Ad-hoc |
+| Determinism & repeatability | Deterministic / reproducible | Nondeterministic / config-heavy | Fragile |
+| Safety & validation | Strict contracts + fallback | Partial | None |
+| Native acceleration | Optional `#![forbid(unsafe_code)]` Rust | Rarely | None |
+| Documentation standard | Reader-first (`ARCHITECTURE` + `COMPETITIVE_RESEARCH`) | Varies | Minimal |
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the dual-plane pipeline and [docs/COMPETITIVE_RESEARCH.md](docs/COMPETITIVE_RESEARCH.md) for the comparison matrix against markdownlint and manual review.
